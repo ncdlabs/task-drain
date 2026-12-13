@@ -8,15 +8,12 @@
 | `task-drain.sh` | Queue selection, claims, agent prompt/invocation, outcome recording, dashboard, autoscaling |
 | `lib/worker-detect.sh` | Host process discovery and worker identity parsing |
 | `lib/display.sh` | Terminal formatting shared by dashboards |
-| `plugin/src/task.mjs` | Taskwarrior subprocess adapter, validation, lifecycle guards |
-| `plugin/src/tools.ts` | Shared definitions of 22 tools |
-| `plugin/src/index.ts` | OpenCode v2 plugin adapter |
-| `plugin/src/mcp-server.ts` | MCP stdio adapter exposing `task_*` tools |
-| `install.sh` | Dependency setup, optional sync container, script symlinks, config template, plugin build |
-| `lib/config-schema.json` + `lib/drain-config.py` + `lib/config.sh` + `plugin/src/drain-config.mjs` | Single authoritative configuration contract (schema, resolver, shell/TS adapters); `drain config` inspects it |
+| `install.sh` | Dependency setup, optional sync container, script symlinks, config template |
+| `lib/config-schema.json` + `lib/drain-config.py` + `lib/config.sh` | Single authoritative configuration contract (schema and shell resolver); `drain config` inspects it |
 
-Taskwarrior owns task data. TaskChampion synchronizes replicas. The plugin
-and shell workers invoke Taskwarrior separately; neither calls the other.
+Taskwarrior owns task data. TaskChampion synchronizes replicas. The standalone
+[taskwarrior-mcp](https://github.com/ncdlabs/taskwarrior-mcp) server and shell
+workers invoke Taskwarrior independently.
 Worker state under `~/.task-drain/` belongs to the OS user and is shared
 across projects and Taskwarrior profiles.
 
@@ -28,8 +25,8 @@ flowchart LR
     Worker --> Agent[Agent CLI in mapped checkout]
     Worker --> Task[Local Taskwarrior replica]
     Agent --> Task
-    Client[OpenCode or MCP client] --> Plugin[Plugin tools]
-    Plugin --> Task
+    Client[OpenCode or MCP client] --> MCP[Standalone taskwarrior-mcp]
+    MCP --> Task
     Task <--> Server[TaskChampion sync server]
 ```
 
@@ -95,8 +92,8 @@ repository instructions determine what execution can actually do.
 
 There is no blanket offline guarantee: completion sync failures are ignored
 before status inspection, and the autoscaler uses local state on sync failure.
-The plugin fails a tool call on sync errors, but a failed post-write sync
-can leave local mutations applied. None of these operations is transactional.
+The standalone MCP server handles agent-managed tasks separately from shell
+worker execution. Worker operations are not transactional.
 
 ## Concurrency and isolation
 
@@ -120,15 +117,12 @@ can leave local mutations applied. None of these operations is transactional.
   concurrent multi-host execution requires an external coordination
   primitive (atomic CAS/lease); TaskChampion sync does not provide one, and
   no client-side post-claim verification can close the race.
-  A plugin `claim`/`start` with `force:true` alone can no longer take over
-  a `drain-claimed` task; an explicit `overrideDrainClaim:true` plus an
-  auditable `overrideReason` (recorded as a `[actor] drain-override:`
-  annotation) is required. Never override drain-owned tasks while
-  autonomous workers run except for deliberate administrative recovery.
+  Avoid changing a task owned by an active drain worker except for deliberate
+  administrative recovery.
 - Workers use the mapped checkout directly and do not create worktrees.
   Drain workers serialize Git operations per repository with a host-local
   lock, so two drain workers never run agents in the same checkout
-  concurrently. Plugin-driven or interactive work in the same checkout is
+  concurrently. MCP-driven or interactive work in the same checkout is
   unsynchronized: different tasks can still change the same working tree
   concurrently. Use isolated mappings and tasks deliberately.
 - Stale reclamation can release a still-running task, especially when the
@@ -150,22 +144,15 @@ can leave local mutations applied. None of these operations is transactional.
   never accumulate as zombies and the running count stays accurate;
   reaping only waits on supervisor-spawned PIDs and never signals anyone.
 
-## Plugin and worker coexistence
+## MCP and worker coexistence
 
-Plugin ownership is `claimed` plus `[actor] claimed:` annotations; workers
-use `drain-claimed` plus `claimed by drain-...` annotations. They are different
-protocols. The worker eligibility filter excludes `claimed`,
-`drain-claimed`, `ready-for-review`, `review`, and `approved` tags in both
-pickup modes, so shell workers do not pick up plugin-owned or in-review tasks.
-
-For an interactive task withheld from both shell pickup modes, add `noauto`
-and remove `auto` before releasing active work. Plugin `task_auto` does not
-honor those worker tags. Explicitly select UUIDs when mixing workflows.
-
-Plugin actors are caller-provided annotation labels, not authenticated
-identities. Approval tools do not establish that a human approved anything.
-`task_complete` requires `+approved` (use `approve` first); `force:true`
-bypasses the approval check but requires a `note`. See [tool semantics](plugin-tools.md).
+The standalone taskwarrior-mcp server manages Taskwarrior tasks through explicit
+MCP calls. Drain workers use `drain-claimed` plus `claimed by drain-...`
+annotations. The worker eligibility filter excludes `claimed`, `drain-claimed`,
+`ready-for-review`, `review`, and `approved` tags in both pickup modes. For an
+interactive task withheld from both shell modes, add `noauto` and remove
+`auto` before releasing active work. Explicitly select UUIDs when mixing
+agent-managed and worker-managed workflows.
 
 ## Data and network access
 

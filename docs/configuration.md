@@ -3,8 +3,8 @@
 `~/.task-drain/config.yaml` (override with `DRAIN_CONFIG=/path/to.yaml`) is the
 human-readable source of host-specific application configuration. All
 operational settings have exactly one authoritative definition in
-`lib/config-schema.json`, resolved by `lib/drain-config.py` (shell) and
-`plugin/src/drain-config.mjs` (TypeScript plugin) with identical semantics.
+`lib/config-schema.json`, resolved by `lib/drain-config.py` and consumed by
+the shell scripts.
 
 Other documents link here rather than duplicating values. When in doubt,
 `drain config show` and `drain config validate` describe the running system.
@@ -49,7 +49,6 @@ workers, supervisors, claims, and mutations refuse to start (exit 2).
 | `paths.claude_bin` | string | `claude` | 1–500 chars |
 | `paths.codex_bin` | string | `codex` | 1–500 chars |
 | `task.taskrc` | path or null | null | profile path |
-| `task.auto_sync` | bool | `true` | plugin only; `TASK_AUTO_SYNC=0` disables |
 
 Free-form maps (validated structurally, not enumerated):
 
@@ -84,7 +83,7 @@ schema defaults.
 ## Environment variable mapping
 
 Each canonical key has one primary `DRAIN_*` (or legacy) variable.
-`paths.task_bin` accepts `TASK` (primary) and `TASK_BIN` (plugin alias);
+`paths.task_bin` accepts `TASK` (primary) and `TASK_BIN` (legacy alias);
 setting both to different values is an error.
 
 | YAML key | Env var |
@@ -116,12 +115,11 @@ setting both to different values is an error.
 | `display.verbose` | `DRAIN_VERBOSE` (+ CLI `--verbose`) |
 | `logging.level` | YAML-only (+ legacy `DRAIN_DEBUG=1` ⇒ `debug`) |
 | `paths.git_root` | `GIT_ROOT` |
-| `paths.task_bin` | `TASK` (also `TASK_BIN` for the plugin) |
+| `paths.task_bin` | `TASK` (also `TASK_BIN` as a legacy alias) |
 | `paths.opencode_bin` | `OPENCODE_BIN` |
 | `paths.claude_bin` | `CLAUDE_BIN` |
 | `paths.codex_bin` | `CODEX_BIN` |
 | `task.taskrc` | `TASKRC` |
-| `task.auto_sync` | `TASK_AUTO_SYNC` (`0` disables) |
 
 Deprecated generic overrides `DRAIN_CONFIG_<UPPER_DOTS_TO_UNDERSCORES>`
 (e.g. `DRAIN_CONFIG_WORKER_ALLOW_SUDO`) still map through the same
@@ -139,9 +137,8 @@ Environment-only (never in YAML by design):
 | `PROJECT_FILTER` | Runtime project scope (CLI sets this) |
 | `FORGE_TOKEN` | Forge API token for PR creation (secret) |
 | `DRAIN_FORCE_COLOR`, `NO_COLOR`, `COLUMNS` | Display only |
-| Installer-only: `PREFIX`, `SKIP_DEPS`, `SKIP_PLUGIN`, `TASKCHAMPION_URL`, `TASKCHAMPION_LOCAL`, `CONTAINER_RUNTIME`, `PLUGIN_DIR` | See [installation](installation.md) |
 
-Boolean parsing is strict and identical in shell and TypeScript:
+Boolean parsing is strict in the shell configuration resolver:
 `1/true/yes/on` ⇒ true, `0/false/no/off` ⇒ false (case-insensitive).
 Anything else fails validation with the expected set.
 

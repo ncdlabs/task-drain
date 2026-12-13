@@ -201,7 +201,7 @@ drain_config_export_env() {
 	export DRAIN_STARTUP_LOCK_MAX_AGE_SEC DRAIN_SYNC_TIMEOUT_SEC DRAIN_SYNC_RETRIES DRAIN_SYNC_RETRY_DELAY
 	export DRAIN_LOCK_GRACE_SEC DRAIN_HISTORY_LIMIT DRAIN_WATCH_INTERVAL DRAIN_VERBOSE
 	export GIT_ROOT TASK OPENCODE_BIN CLAUDE_BIN CODEX_BIN
-	# TASK_BIN alias for plugin-adjacent consumers (same resolved value)
+	# Retain TASK_BIN as a compatibility alias for existing shell integrations.
 	TASK_BIN="$TASK"
 	export TASK_BIN
 }

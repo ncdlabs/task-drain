@@ -19,11 +19,7 @@ effective) to withhold a task.
 
 ## Two operating modes
 
-**1. Task layer only — no workers.** The bundled [`plugin/`](plugin/README.md)
-gives any agent session 22 Taskwarrior tools (`task_sync`, `task_claim`,
-`task_add`, …) as an OpenCode plugin or an MCP server for Claude Code,
-Cursor, and Codex. Your agent does claim → work → review → complete with
-you in the loop. Nothing runs unless you ask it to.
+**1. Agent-managed task layer — no workers.** The standalone [taskwarrior-mcp](https://github.com/ncdlabs/taskwarrior-mcp) project gives agent sessions 22 Taskwarrior tools over MCP. Your agent manages claims, progress, review, and completion directly; nothing runs unless the agent invokes a tool.
 
 **2. Autonomous workers.** `drain start` spins up background workers that
 grind through the queue on their own, with a live dashboard (`drain status`
@@ -40,7 +36,7 @@ comparison, and the operational limits of Mode 2
 ```bash
 git clone https://github.com/ncdlabs/task-drain.git
 cd task-drain
-./install.sh          # deps, sync server, symlinks into ~/bin, plugin build
+./install.sh          # deps, sync server, symlinks into ~/bin
 drain docs            # pickup rules, tags, kill switch — read this first
 drain projects        # check your project → repo mappings
 DRAIN_AUTONOMOUS=1 drain status myproject  # inspect the opt-in queue
@@ -49,7 +45,8 @@ DRAIN_AUTONOMOUS=1 drain start 1 myproject  # one worker, no autoscaler
 ```
 
 Requires Taskwarrior 3.x with working sync, Bash, jq, and an authenticated
-agent CLI. The plugin requires Node.js 20+; development tests use Node.js 22+.
+agent CLI. MCP installation and client setup are documented in the
+[taskwarrior-mcp repository](https://github.com/ncdlabs/taskwarrior-mcp).
 Read the [installation guide](docs/installation.md) before running the
 installer against an existing Taskwarrior profile.
 
@@ -112,18 +109,16 @@ precedence, and `DRAIN_*` mapping.
 
 ## Documentation
 
-- [docs/installation.md](docs/installation.md) — prerequisites, installer knobs, manual install, sync server setup, plugin install, verification
+- [docs/installation.md](docs/installation.md) — prerequisites, installer knobs, manual install, sync server setup, verification
 - [docs/operating-modes.md](docs/operating-modes.md) — the two modes, when to use which, safety rails
 - [docs/cli-reference.md](docs/cli-reference.md) — every `drain` command and `task-drain.sh` mode
-- [docs/plugin-tools.md](docs/plugin-tools.md) — all 22 plugin tools, guards, configuration
 - [docs/configuration.md](docs/configuration.md) — environment variables, tags, project → repo mapping
-- [docs/uninstall.md](docs/uninstall.md) — removal: stop, unlink, clean state, unconfigure plugin, server teardown
+- [docs/uninstall.md](docs/uninstall.md) — removal: stop, unlink, clean state, server teardown
 - [docs/architecture.md](docs/architecture.md) — worker lifecycle, concurrency, enforcement boundaries
 - [docs/development.md](docs/development.md) — source map, tests, build, contribution workflow
 - [docs/troubleshooting.md](docs/troubleshooting.md) — diagnosis and recovery
 - [docs/DECISIONS.md](docs/DECISIONS.md) — historical decisions and current qualifications
 - [docs/documentation-review.md](docs/documentation-review.md) — review findings and unresolved implementation limits
-- [plugin/README.md](plugin/README.md) — plugin install and MCP client setup
 
 ## How the worker prompt works
 
@@ -150,14 +145,11 @@ Workers share mapped checkouts, and claims are not atomic. See
 ## Development
 
 ```bash
-(cd plugin && npm ci && npm run typecheck && npm test && npm run build)
 bats tests/task-drain.bats
 bash -n drain task-drain.sh install.sh lib/display.sh lib/worker-detect.sh
 ```
 
-Use Node.js 22+ and install Bats and jq for these checks. Live integration
-tests require a separate scratch Taskwarrior profile and sync pool; see
-[development](docs/development.md).
+Install Bats and jq for these checks. MCP development and tests are maintained in the standalone repository.
 
 ## License
 

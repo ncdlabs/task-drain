@@ -1,19 +1,20 @@
 # Operating modes
 
-The plugin and shell workers share Taskwarrior data but have independent
-execution and ownership protocols. See [architecture](architecture.md).
+The standalone MCP server and shell workers share Taskwarrior data but have
+independent execution and ownership protocols. See [architecture](architecture.md).
 
 ## Mode 1: task layer only (no workers)
 
-Install the [plugin or MCP server](installation.md#plugin-install-task-layer-only)
-to expose 22 Taskwarrior tools to an agent client. The plugin does not launch
-coding agents or a background queue consumer. The client decides when to
-call tools; an autonomous client can still use them without human interaction.
+Install the standalone [taskwarrior-mcp](https://github.com/ncdlabs/taskwarrior-mcp)
+server to expose 22 Taskwarrior tools to an MCP client. It does not launch
+coding agents or a background queue consumer; the agent decides when to call
+tools.
 
 The intended workflow is sync → claim → start → work → submit for review →
 approve → complete. Actual guards are narrower: starting does not require
 ownership, and completing accepts `ready-for-review` without approval.
-Read [the tool reference](plugin-tools.md) before treating this as an approval gate.
+Read the standalone MCP project’s tool documentation before treating this as
+an approval gate.
 
 `drain status`, `drain history`, and `drain projects` provide dashboards
 without starting agents. `status` can synchronize data and query GitHub;
@@ -77,10 +78,11 @@ count. An existing supervisor keeps its previous configuration.
   host's claims, and cannot detect death on other hosts or PID reuse.
 - Workers share mapped working directories. Drain workers serialize access
   per repository with a host-local lock, so two drain workers never run
-  agents in the same checkout concurrently; plugin-driven or interactive
+  agents in the same checkout concurrently; MCP-driven or interactive
   work in the same checkout remains unsynchronized and can still conflict.
 
-Use the plugin when an agent client should manage task lifecycle explicitly.
+Use the standalone MCP server when an agent client should manage task
+lifecycle explicitly.
 Use workers for well-specified tasks with suitable repository isolation and
 an understood permission configuration. Run autonomous workers or a
 supervisor on at most one host: cross-host task claiming has no atomicity

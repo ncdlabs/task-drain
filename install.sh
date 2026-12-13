@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# install.sh -- full setup for task-drain: dependencies, sync server, scripts, plugin
+# install.sh -- full setup for task-drain: dependencies, sync server, scripts
 #
 # Usage:
-#   ./install.sh                          # everything: deps, local sync server, symlinks, plugin
+#   ./install.sh                          # deps, local sync server, symlinks
 #   PREFIX=/usr/local ./install.sh        # install scripts to /usr/local/bin
-#   SKIP_PLUGIN=1 ./install.sh            # skip the plugin build
 #   SKIP_DEPS=1 ./install.sh              # skip dependency installation (task, jq)
 #   TASKCHAMPION_URL=https://... ./install.sh   # use a remote sync server, skip local setup
 #   TASKCHAMPION_LOCAL=0 ./install.sh     # skip local sync server setup entirely
-#   PLUGIN_DIR=/path ./install.sh         # override plugin location
 #
 # Idempotent: safe to re-run. Already-installed components are detected and skipped.
 set -euo pipefail
@@ -16,7 +14,6 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${PREFIX:-$HOME}"
 BINDIR="$PREFIX/bin"
-SKIP_PLUGIN="${SKIP_PLUGIN:-0}"
 SKIP_DEPS="${SKIP_DEPS:-0}"
 TASKCHAMPION_LOCAL="${TASKCHAMPION_LOCAL:-1}"
 
@@ -316,30 +313,6 @@ else
 	fi
 fi
 
-# ---------------------------------------------------------------- plugin
-if [ "$SKIP_PLUGIN" != "1" ]; then
-	PLUGIN_DIR="${PLUGIN_DIR:-$REPO_DIR/plugin}"
-	if [ ! -f "$PLUGIN_DIR/package.json" ]; then
-		fail "No plugin at $PLUGIN_DIR; correct PLUGIN_DIR or explicitly use SKIP_PLUGIN=1"
-	else
-		if command -v npm >/dev/null 2>&1; then
-			info "Building task plugin at $PLUGIN_DIR..."
-			(cd "$PLUGIN_DIR" && npm install --no-audit --no-fund 2>&1 | tail -1 && npm run build 2>&1 | tail -1)
-			ok "plugin built"
-			echo ""
-			echo "  Enable it:"
-			echo "    OpenCode plugin — opencode.json:  \"plugins\": [ \"$PLUGIN_DIR\" ],"
-			echo "    MCP server (Claude Code / Cursor / Codex) — see plugin/README.md"
-			echo "    Binary: $PLUGIN_DIR/dist/mcp-server.js"
-		else
-			fail "npm not found; install Node.js or explicitly use SKIP_PLUGIN=1"
-			warn "  cd $PLUGIN_DIR && npm install && npm run build"
-		fi
-	fi
-else
-	info "SKIP_PLUGIN=1 — skipping plugin build"
-fi
-
 # ---------------------------------------------------------------- readiness verification
 echo ""
 info "Verifying installation..."
@@ -395,14 +368,6 @@ elif command -v timeout >/dev/null 2>&1; then
 	ok "timeout binary: timeout"
 else
 	warn "no timeout binary found — task timeout will not be enforced"
-fi
-
-# Check plugin
-if [ "$SKIP_PLUGIN" != "1" ] && [ -f "$PLUGIN_DIR/dist/mcp-server.js" ]; then
-	ok "plugin built: $PLUGIN_DIR/dist/mcp-server.js"
-elif [ "$SKIP_PLUGIN" != "1" ]; then
-	warn "plugin not built — run: cd $PLUGIN_DIR && npm install && npm run build"
-	READY=0
 fi
 
 echo ""

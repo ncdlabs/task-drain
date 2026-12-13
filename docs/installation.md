@@ -1,8 +1,8 @@
 # Installation
 
-Install shell workers, the task plugin, or both. `install.sh` installs script
-symlinks and builds the plugin by default; it does not enable the plugin in
-an agent client or start workers.
+Install the shell workers with `install.sh`. The standalone MCP server has its
+own repository and release lifecycle:
+[taskwarrior-mcp](https://github.com/ncdlabs/taskwarrior-mcp).
 
 ## Prerequisites
 
@@ -10,8 +10,7 @@ an agent client or start workers.
 |---|---|
 | Taskwarrior 3.x and configured TaskChampion sync | Shared task pool. The installer checks major version ≥3; workers do not independently enforce a version check. |
 | Bash and jq | Worker scripts and JSON processing. Use Bash 4+ for development; the installer does not install Bash. |
-| Authenticated agent CLI | OpenCode v2 (default), Claude Code, or OpenAI Codex for workers; unnecessary for the standalone MCP server itself. |
-| Node.js 20+ and npm | Plugin build/runtime, per `plugin/package.json`. Current development tests require Node.js 22+ with type stripping. |
+| Authenticated agent CLI | OpenCode v2 (default), Claude Code, or OpenAI Codex for workers. |
 | `gtimeout` (optional) | Per-task timeout. Only this executable name is detected; Linux `timeout` alone does not enable the limit. |
 | Git and forge credentials | Needed for code tasks; authenticated `gh` also enables GitHub PR discovery. |
 | Container runtime (optional) | Installer checks nerdctl, Docker, then Podman for a local sync server. |
@@ -73,17 +72,15 @@ these side effects before running it:
 5. Symlinks `drain` and `task-drain.sh` into `$PREFIX/bin` (default `~/bin`),
    backing up existing non-symlink files as `.bak`. Repeated installation can
    replace a previous `.bak` file.
-6. Builds `plugin/` using npm unless skipped. Client configuration remains manual.
+6. Does not install or configure the standalone MCP server.
 
 | Installer variable | Effect |
 |---|---|
 | `PREFIX=/usr/local` | Install links into `/usr/local/bin`; caller needs write access |
 | `SKIP_DEPS=1` | Skip dependency installation and automatic local server setup |
-| `SKIP_PLUGIN=1` | Skip plugin build |
 | `TASKCHAMPION_URL=https://…` | Select remote setup instead of creating a local container; does not reliably override an existing URL |
 | `TASKCHAMPION_LOCAL=0` | Disable automatic local server setup; an explicit URL still enables remote setup |
 | `CONTAINER_RUNTIME` | Override nerdctl → Docker → Podman detection |
-| `PLUGIN_DIR` | Override `<repo>/plugin` |
 
 Do not treat a successful installer exit as proof that sync or agent access
 works; some failures produce warnings and installation continues.
@@ -104,31 +101,13 @@ and locates them. The worker script itself does not resolve symlinks; use
 `bash /absolute/path/to/task-drain/task-drain.sh` for direct modes. Copying
 only the two scripts into a bin directory omits required libraries.
 
-## Plugin install (task layer only)
+## Agent-managed Taskwarrior tools
 
-From the repository root:
-
-```bash
-(cd plugin && npm ci && npm run build)
-```
-
-OpenCode **v2** uses this configuration:
-
-```json
-{ "plugins": ["/absolute/path/to/task-drain/plugin"] }
-```
-
-The plural `plugins` key and `@opencode/plugin` API target v2; v1 plugin
-examples are not interchangeable. See the official
-[OpenCode v2 plugin guide](https://opencode.ai/v2/docs/build/plugins/).
-The installer's printed singular `plugin` example is stale for this adapter.
-
-For an MCP client, launch `node` with the absolute path to
-`plugin/dist/mcp-server.js` over stdio. No port or HTTP service is opened.
-Configure `TASK_BIN` and `TASKRC` in the client environment if necessary;
-leave automatic sync enabled for normal shared-pool use.
-[Plugin README](../plugin/README.md#mcp-server-taskwarrior-mcp) contains client
-configuration examples; [tool reference](plugin-tools.md) defines behavior.
+The OpenCode plugin support formerly bundled here has been retired. Install and
+configure the standalone MCP server by following the
+[taskwarrior-mcp README](https://github.com/ncdlabs/taskwarrior-mcp). The MCP
+server and worker installer are independent; installing this repository does
+not build, configure, or launch the server.
 
 ## Verification and first worker
 
@@ -169,7 +148,8 @@ success only means a process was spawned, not that it passed startup checks.
 The worker tries normal sync, then `sudo env HOME=… TASKRC=… <task> sync` on
 **any** failure, on all platforms. It retries that pair up to three times.
 This was introduced for a reported macOS LAN-access issue; it is not proof
-that every connection error is a privacy denial. The plugin has no sudo fallback.
+that every connection error is a privacy denial. The standalone MCP server
+has no sudo fallback.
 
 Preserving HOME/TASKRC does not preserve effective user identity or guarantee
 file ownership. Sudo policy must permit the exact invocation; a rule for the

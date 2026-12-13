@@ -33,14 +33,14 @@ secrets. Different client IDs create different pools, not cooperating replicas.
 
 The shell's fallback invokes sudo on any sync failure and can wait for sudo
 authentication. Three retries do not bound time spent inside sync/sudo.
-The plugin uses ordinary sync with no sudo fallback or retry loop. Fix
+The standalone MCP server uses ordinary sync without a sudo fallback. Fix
 normal-user connectivity instead of interpreting sudo success as a diagnosis.
 After privileged attempts, inspect ownership of the actual data directory;
 HOME/TASKRC forwarding alone does not guarantee ownership remains unchanged.
 
-After a plugin write followed by a sync error, inspect local task state
-before retrying. The write may already have happened; blindly repeating
-`task_add` or `task_auto` can create duplicates.
+After an MCP write followed by a sync error, inspect local task state before
+retrying. The write may already have happened; blindly repeating create or
+auto-claim operations can create duplicates.
 
 ## A task is not picked up, or an unexpected task is picked up
 
@@ -53,7 +53,7 @@ different matching rules: map subprojects explicitly.
 
 For a task to remain outside both shell modes, add `noauto`, remove `auto`,
 and sync. This does not cancel already-running work and does not constrain
-plugin `task_auto`.
+MCP task selection.
 
 ## Many tasks fail with the same agent error
 

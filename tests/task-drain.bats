@@ -720,7 +720,8 @@ MOCK
 
 # run_one fail-closed test omitted: the background annotator subshell
 # does not exit cleanly in the bats test environment, causing a hang.
-# The DOC-32 semantics are covered by the plugin mutate test.
+# The former MCP mutation semantics are covered in the standalone
+# taskwarrior-mcp project.
 
 # --- autoscaler worker counting (audit fix) ---
 

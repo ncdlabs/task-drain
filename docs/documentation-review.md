@@ -11,6 +11,11 @@ reassessed after commits `994463d` and `9c62e07`, including the expanded tests
 and CI configuration. No live agent queue, installer, or destructive uninstall
 procedure was executed to validate documentation.
 
+Historical note: this register describes the bundled plugin before its
+retirement. Current MCP implementation and support live in the standalone
+taskwarrior-mcp repository; older findings below are retained as historical
+review evidence.
+
 ## Findings
 
 | # | Issue and engineering consequence | Evidence | Resolution |
