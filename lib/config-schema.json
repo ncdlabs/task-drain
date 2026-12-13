@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "task-drain canonical configuration schema",
-  "description": "Single authoritative definition for every configurable operational setting. Consumed by lib/drain-config.py (authoritative resolver), lib/config.sh (shell adapter), and plugin/src/drain-config.mjs (TypeScript/JS adapter). Do not duplicate defaults, types, env mappings, or validation elsewhere.",
+  "description": "Authoritative definition for task-drain operational settings. Consumed by lib/drain-config.py (resolver) and lib/config.sh (shell adapter). Do not duplicate defaults, types, environment mappings, or validation elsewhere.",
   "settings": [
     {
       "key": "worker.primary_host",
@@ -331,15 +331,6 @@
       "default": null,
       "env": "TASKRC",
       "description": "Taskwarrior profile path.",
-      "sensitive": false
-    },
-    {
-      "key": "task.auto_sync",
-      "type": "bool",
-      "default": true,
-      "env": "TASK_AUTO_SYNC",
-      "env_negated_zero": true,
-      "description": "Plugin: sync before reads and around writes. Set TASK_AUTO_SYNC=0 to disable.",
       "sensitive": false
     }
   ],

@@ -50,10 +50,12 @@ options; do not assume an unverified copy is sufficient.
 
 ## 3. Remove client integration and scripts
 
-Remove the OpenCode v2 `plugins` entry or the MCP server entry from the
-configured client, then reload it. For Claude Code, the registered server
-can be removed with `claude mcp remove taskwarrior`. For Cursor and Codex,
-remove the `taskwarrior` server from their MCP configuration.
+Remove the standalone `taskwarrior` MCP server entry from each configured
+client, then reload it. The retired OpenCode plugin path is no longer supported.
+Remove the standalone checkout separately if you no longer use it. For Claude
+Code, the registered server can be removed with `claude mcp remove taskwarrior`.
+For Cursor, Codex, and OpenCode, remove the `taskwarrior` server from their MCP
+configuration.
 
 Remove installed script links (adjust the prefix if necessary):
 
@@ -86,5 +88,6 @@ UUID only where appropriate, then sync. These tags are harmless to retain.
 
 Taskwarrior, jq, coreutils, Node.js, agent CLIs, the source clone, and Taskwarrior
 profiles remain installed. Keep pool identity and encryption settings if the
-pool remains in use. Reinstalling requires rebuilding the plugin, restoring
-mappings, and verifying sync and agent access before starting workers.
+pool remains in use. Reinstalling requires restoring mappings and verifying
+sync and agent access before starting workers. Reinstall the standalone MCP
+server from its own repository if agent-managed task tools are also needed.

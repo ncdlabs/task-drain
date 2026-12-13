@@ -2,10 +2,9 @@
 """drain-config.py — single authoritative configuration resolver for task-drain.
 
 Owns: defaults, YAML loading, env mapping, CLI overrides, type coercion,
-validation, normalization, provenance. Shell (lib/config.sh) and the
-TypeScript plugin adapter (plugin/src/drain-config.mjs) consume this same
-contract via lib/config-schema.json. Do not reimplement defaults or
-validation elsewhere.
+validation, normalization, provenance. The shell adapter (lib/config.sh)
+consumes this same contract via lib/config-schema.json. Do not reimplement
+defaults or validation elsewhere.
 
 Precedence (high to low): CLI --set key=value > environment > YAML > defaults.
 
@@ -514,8 +513,6 @@ def resolve(config_path=None, cli_overrides=None, environ=None):
             if b is True:
                 env_raw = "debug"
                 env_name = "DRAIN_DEBUG"
-        # TASK_AUTO_SYNC special: "0" disables, anything else enables? Strict: use bool parsing.
-        # Empty already filtered. "0"->False handled by generic bool coercion.
         if env_raw is not None:
             coerced, err = coerce_value(setting, env_raw, f"environment ({env_name})")
             if err:

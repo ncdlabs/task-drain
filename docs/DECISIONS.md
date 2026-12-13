@@ -233,3 +233,13 @@ start-time identity, so stale-claim release still trusts `kill -0` plus age
 and can release a task whose PID was reused cross-invocation on the same
 host. Plugin actors are unauthenticated labels; the override annotation is
 auditable but not unforgeable. See architecture.md.
+
+
+## 2026-12-13 — Retire bundled OpenCode plugin and extract MCP server
+
+The OpenCode plugin and colocated MCP implementation are retired from this
+repository. The MCP server is maintained in the standalone private
+`ncdlabs/taskwarrior-mcp` repository. `task-drain` continues to own shell queue
+workers and their configuration; MCP tools and client setup belong to the
+standalone repository. Historical plugin decisions above describe prior
+behavior and are retained as project history.

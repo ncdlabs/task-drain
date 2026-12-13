@@ -53,7 +53,6 @@ assert v['history.limit']==50
 assert v['display.verbose'] is True
 assert v['logging.level']=='debug'
 assert v['paths.task_bin']=='/bin/echo'
-assert v['task.auto_sync'] is False
 "
 }
 
@@ -257,7 +256,7 @@ assert v['task.auto_sync'] is False
   unset DRAIN_CONFIG
 }
 
-@test "schema and plugin copy cannot drift" {
-  run bash -c "cmp -s '$REPO_DIR/lib/config-schema.json' '$REPO_DIR/plugin/src/config-schema.json'"
+@test "canonical configuration schema parses and includes worker settings" {
+  run python3 -c "import json; d=json.load(open('$REPO_DIR/lib/config-schema.json')); assert any(x['key']=='worker.agent' for x in d['settings']); assert not any(x['key']=='task.auto_sync' for x in d['settings'])"
   [ "$status" -eq 0 ]
 }
